@@ -41,7 +41,7 @@ class _VisitListScreenState extends State<VisitListScreen> {
       });
     } catch (e) {
       setState(() {
-        _error = e.toString();
+       _error = 'Could not load visits. Check your internet and try again.';
         _isLoading = false;
       });
     }
