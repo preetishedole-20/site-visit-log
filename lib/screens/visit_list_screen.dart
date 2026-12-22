@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'add_visit_screen.dart';
 
 import '../models/site_visit.dart';
+import 'visit_detail_screen.dart';
 
 class VisitListScreen extends StatefulWidget {
   const VisitListScreen({super.key});
@@ -113,9 +114,13 @@ class _VisitListScreenState extends State<VisitListScreen> {
               '${visit.engineerName}  •  '
               '${visit.visitDate.toIso8601String().split('T').first}',
             ),
-            onTap: () {
-              // Screen 3 (Detail) baad mein yahan jodenge
-            },
+            onTap: () async {
+             await Navigator.push(
+             context,
+             MaterialPageRoute(builder: (_) => VisitDetailScreen(visit: visit)),
+            );
+            _loadVisits();
+           },
           );
         },
       ),

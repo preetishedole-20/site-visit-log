@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/site_visit.dart';
 
 class AddVisitScreen extends StatefulWidget {
-  const AddVisitScreen({super.key});
+  final SiteVisit? visit;
+
+  const AddVisitScreen({super.key, this.visit});
 
   @override
   State<AddVisitScreen> createState() => _AddVisitScreenState();
@@ -19,6 +21,17 @@ class _AddVisitScreenState extends State<AddVisitScreen> {
   DateTime _visitDate = DateTime.now();
   bool _isSaving = false;
 
+  @override
+void initState() {
+  super.initState();
+  final v = widget.visit;
+  if (v != null) {
+    _siteController.text = v.siteName;
+    _engineerController.text = v.engineerName;
+    _notesController.text = v.notes ?? '';
+    _visitDate = v.visitDate;
+  }
+}
   @override
   void dispose() {
     _siteController.dispose();
@@ -52,9 +65,12 @@ class _AddVisitScreenState extends State<AddVisitScreen> {
             ? null
             : _notesController.text.trim(),
       );
-      await Supabase.instance.client
-          .from('site_visits')
-          .insert(visit.toMap());
+      final table = Supabase.instance.client.from('site_visits');
+       if (widget.visit == null) {
+       await table.insert(visit.toMap());
+        } else {
+        await table.update(visit.toMap()).eq('id', widget.visit!.id!);
+       }
 
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -72,7 +88,9 @@ class _AddVisitScreenState extends State<AddVisitScreen> {
     final dateText = _visitDate.toIso8601String().split('T').first;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Visit')),
+      appBar: AppBar(
+      title: Text(widget.visit == null ? 'Add Visit' : 'Edit Visit'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
