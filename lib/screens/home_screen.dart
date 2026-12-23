@@ -7,6 +7,7 @@ import '../repositories/site_repository.dart';
 import '../repositories/visit_repository.dart';
 import 'sites_screen.dart';
 import 'visit_form_screen.dart';
+import 'visit_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -227,6 +228,15 @@ Widget _buildFilters() {
             title: Text(v.siteName ?? 'Unknown site'),
             subtitle: Text('${v.engineerName ?? 'Unknown'}  •  $date'),
             trailing: _StatusBadge(status: v.approvalStatus),
+            onTap: () async {
+               await Navigator.push(
+                context,
+               MaterialPageRoute(
+                builder: (_) => VisitDetailScreen(visitId: v.id!),
+              ),
+              );
+              _load();
+        },
           );
         },
       ),

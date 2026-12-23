@@ -20,7 +20,34 @@ class VisitRepository {
         .from('site_visits')
         .update(visit.toMap())
         .eq('id', visit.id!);
-  }   
+  }
+  
+    Future<SiteVisit> fetchVisit(int id) async {
+    final row = await _client
+        .from('site_visits')
+        .select(_select)
+        .eq('id', id)
+        .single();
+    return SiteVisit.fromMap(row);
+  }
+
+  // Only for supervissors (RLS + trigger dono enforce karte hain)
+  Future<void> reviewVisit({
+    required int visitId,
+    required String status, // 'approved' ya 'changes_requested'
+    String? comment,
+  }) async {
+    await _client.from('site_visits').update({
+      'approval_status': status,
+      'reviewed_by': currentUserId,
+      'review_comment': comment,
+    }).eq('id', visitId);
+  }
+
+  Future<void> deleteVisit(int id) async {
+    await _client.from('site_visits').delete().eq('id', id);
+  }
+
 
   Future<List<SiteVisit>> fetchVisits({
     String? search,
@@ -44,6 +71,7 @@ class VisitRepository {
     var visits = data.map((row) => SiteVisit.fromMap(row)).toList();
 
     // Search: site name ya summary (client side filter, joined column par)
+    
     if (search != null && search.trim().isNotEmpty) {
       final q = search.trim().toLowerCase();
       visits = visits
