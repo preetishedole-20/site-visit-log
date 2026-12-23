@@ -13,7 +13,7 @@ class SiteVisit {
     this.notes,
   });
 
-  // Came From Supabase Map -> SiteVisit object
+  // Came From Supabase Map -> SiteVisit object 
   factory SiteVisit.fromMap(Map<String, dynamic> map) {
     return SiteVisit(
       id: map['id'] as int,

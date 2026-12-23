@@ -118,15 +118,17 @@ void initState() {
                   : null,
             ),
             const SizedBox(height: 16),
-            ListTile(
-              shape: RoundedRectangleBorder(
-                side: BorderSide(color: Theme.of(context).colorScheme.outline),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              title: Text('Visit date: $dateText'),
-              trailing: const Icon(Icons.calendar_today),
-              onTap: _pickDate,
+            InkWell(
+               onTap: _pickDate,
+               child: InputDecorator(
+               decoration: const InputDecoration(
+               labelText: 'Visit date',
+               border: OutlineInputBorder(),
+               suffixIcon: Icon(Icons.calendar_today),
+               ),
+              child: Text(dateText),
             ),
+          ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _notesController,
