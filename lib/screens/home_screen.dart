@@ -5,6 +5,8 @@ import '../models/site_visit.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/site_repository.dart';
 import '../repositories/visit_repository.dart';
+import 'sites_screen.dart';
+import 'visit_form_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,13 +29,22 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _statusFilter;
   int? _siteFilter;
   bool _myVisitsOnly = false;
+  bool _isSupervisor = false;
 
   @override
   void initState() {
     super.initState();
+    _loadProfile();
     _loadSites();
     _load();
   }
+
+  Future<void> _loadProfile() async {
+  try {
+    final p = await _authRepo.fetchMyProfile();
+    if (mounted) setState(() => _isSupervisor = p.isSupervisor);
+  } catch (_) {}
+}
 
   @override
   void dispose() {
@@ -83,11 +94,32 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: scheme.inversePrimary,
         actions: [
           IconButton(
+            icon: const Icon(Icons.apartment),
+            tooltip: 'Sites',
+            onPressed: () => Navigator.push(
+            context,
+           MaterialPageRoute(
+           builder: (_) => SitesScreen(isSupervisor: _isSupervisor),
+              ),
+          ),
+         ),
+
+          IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
             onPressed: _authRepo.signOut,
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+          onPressed: () async {
+          final added = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(builder: (_) => const VisitFormScreen()),
+        );
+        if (added == true) _load();
+       },
+           child: const Icon(Icons.add),
       ),
       body: Column(
         children: [

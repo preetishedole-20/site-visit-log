@@ -11,6 +11,17 @@ class VisitRepository {
   static const _select =
       '*, sites(name), engineer:profiles!site_visits_engineer_id_fkey(full_name)';
 
+     Future<void> addVisit(SiteVisit visit) async {
+    await _client.from('site_visits').insert(visit.toMap());
+  }
+
+  Future<void> updateVisit(SiteVisit visit) async {
+    await _client
+        .from('site_visits')
+        .update(visit.toMap())
+        .eq('id', visit.id!);
+  }   
+
   Future<List<SiteVisit>> fetchVisits({
     String? search,
     String? approvalStatus,
