@@ -4,6 +4,9 @@ import '../models/site_visit.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/visit_repository.dart';
 import 'visit_form_screen.dart';
+import '../models/visit_issue.dart';
+import '../repositories/issue_repository.dart';
+import 'report_issue_screen.dart';
 
 class VisitDetailScreen extends StatefulWidget {
   final int visitId;
@@ -16,6 +19,7 @@ class VisitDetailScreen extends StatefulWidget {
 class _VisitDetailScreenState extends State<VisitDetailScreen> {
   final _visitRepo = VisitRepository();
   final _authRepo = AuthRepository();
+  final _issueRepo = IssueRepository();
   final _commentCtrl = TextEditingController();
 
   bool _isLoading = true;
@@ -220,7 +224,55 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
             ],
           ),
         ],
-        // Issues list + Report Issue: Step H mein yahan aayega
+        const Divider(height: 32),
+Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    Text('Issues', style: textTheme.titleMedium),
+    TextButton.icon(
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ReportIssueScreen(visitId: widget.visitId),
+        ),
+      ),
+      icon: const Icon(Icons.add),
+      label: const Text('Report Issue'),
+    ),
+  ],
+),
+StreamBuilder<List<VisitIssue>>(
+  stream: _issueRepo.streamIssues(widget.visitId),
+  builder: (context, snap) {
+    if (snap.hasError) {
+      return Text('Could not load issues: ${snap.error}',
+          style: TextStyle(color: scheme.error));
+    }
+    if (!snap.hasData) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final issues = snap.data!;
+    if (issues.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('No issues reported.'),
+      );
+    }
+    return Column(
+      children: [
+        for (final i in issues)
+          _IssueTile(
+                  issue: i,
+                  repo: _issueRepo,
+                  isSupervisor: _isSupervisor,
+          ),
+      ],
+    );
+  },
+),
       ],
     );
   }
@@ -248,5 +300,63 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
         ],
       ),
     );
+  }
+}
+
+class _IssueTile extends StatelessWidget {
+  final VisitIssue issue;
+  final IssueRepository repo;
+  final bool isSupervisor;
+  const _IssueTile({
+    required this.issue,
+    required this.repo,
+    required this.isSupervisor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final canUpdate = isSupervisor || issue.reportedBy == repo.currentUserId;
+     return SizedBox(
+      width: double.infinity,
+      child: Card( 
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(issue.title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text('Severity: ${issue.severity}'),
+            if (issue.photoUrl != null)
+              FutureBuilder<String>(
+                future: repo.signedUrl(issue.photoUrl!),
+                builder: (context, snap) {
+                  if (!snap.hasData) return const SizedBox(height: 8);
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Image.network(snap.data!, height: 150, width: double.infinity, fit: BoxFit.cover)
+                  );
+                },
+              ),
+            if (canUpdate)
+              DropdownButton<String>(
+                value: issue.status,
+                items: const [
+                  DropdownMenuItem(value: 'open', child: Text('Open')),
+                  DropdownMenuItem(
+                      value: 'in_progress', child: Text('In progress')),
+                  DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
+                ],
+                onChanged: (v) {
+                  if (v != null) repo.updateStatus(issue.id!, v);
+                },
+              )
+            else
+              Text('Status: ${issue.status}'),
+          ],
+        ),
+      ),
+    )
+     );
   }
 }
